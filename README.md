@@ -173,8 +173,9 @@ The release zip (`dhnet-<version>.zip`) has the same files and two scripts:
 - On NixOS the dev shell builds with Nix's gcc and sets `LD_LIBRARY_PATH`, so run the
   app from inside it: `nix develop`, then `tools/build-app.sh` and `build/app/dhmanager`.
   That binary only runs on NixOS; release builds come from CI.
-- Release: bump the version in `app/Cargo.toml` and `shim/dhnet.h`, add a `CHANGELOG.md`
-  section, push a tag `vX.Y.Z`. GitHub Actions builds and publishes it.
+- Release: bump the version in `app/Cargo.toml` and `shim/dhnet.h`, run `tools/build-app.sh`
+  so `app/Cargo.lock` follows, add a `CHANGELOG.md` section, and commit all four. Then push
+  a tag `vX.Y.Z`. GitHub Actions builds and publishes it, and fails if the versions differ.
 
 The repository never contains game files.
 

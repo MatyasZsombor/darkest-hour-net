@@ -31,6 +31,13 @@ jobs:
         with:
           workspaces: app
 
+      - name: Check Cargo.lock matches Cargo.toml
+        run: |
+          app=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)
+          lock=$(grep -A1 '^name = "dhmanager"$' app/Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          echo "Cargo.toml $app, Cargo.lock $lock"
+          [ "$app" = "$lock" ] || { echo "::error::app/Cargo.lock is out of date: run tools/build-app.sh and commit it"; exit 1; }
+
       - name: Check versions match the tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
