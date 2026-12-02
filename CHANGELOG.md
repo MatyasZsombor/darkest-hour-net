@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8
+- Linux: Play also finds umu-run on PATH, so Lutris games start through umu and GE-Proton
+  on NixOS too (no /usr/bin there; before, Play fell back to starting them in Lutris).
+- NixOS: the dev shell builds and runs the app (thanks to Jonas Hinterdorfer), and the
+  README explains how to run the downloaded app.
+
 ## 0.2.7
 - Linux: fixes a white window instead of the game (0.2.6) on systems without 32-bit
   graphics drivers. The game now runs in Proton's WoW64 mode, on the normal 64-bit drivers.

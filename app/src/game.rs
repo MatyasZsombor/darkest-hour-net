@@ -540,8 +540,13 @@ pub fn uninstall(i: &Install) -> R {
 fn umu_command(i: &Install) -> Option<Command> {
     let home = dirs::home_dir()?;
     let prefix = i.prefix.as_ref()?;
-    let umu = [home.join(".local/share/lutris/runtime/umu/umu-run"), PathBuf::from("/usr/bin/umu-run")]
-        .into_iter()
+    // Lutris' own copy first, then umu-run on PATH (distribution packages; NixOS has no /usr/bin).
+    let on_path = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).map(|d| d.join("umu-run")).collect::<Vec<_>>())
+        .unwrap_or_default();
+    let umu = std::iter::once(home.join(".local/share/lutris/runtime/umu/umu-run"))
+        .chain(on_path)
+        .chain(std::iter::once(PathBuf::from("/usr/bin/umu-run")))
         .find(|p| p.is_file())?;
     // Newest GE-Proton (GE-Proton11-16 > GE-Proton11-12 > GE-Proton10-25).
     let num = |n: &str| -> Vec<u32> { n.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse().ok()).collect() };
