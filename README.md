@@ -55,6 +55,32 @@ Package names:
 With an NVIDIA card, install the 32-bit part of the NVIDIA driver instead of the Mesa
 Vulkan driver (Arch: `lib32-nvidia-utils`). On a Steam Deck everything is already there.
 
+### NixOS
+
+The downloaded `dhmanager` is a normal Linux program, and NixOS does not run those by
+default: it has no `/lib64/ld-linux-x86-64.so.2`, and the app cannot find the Wayland,
+X11 and OpenGL libraries it opens. Turn on nix-ld with those libraries in
+`configuration.nix`, together with Lutris and 32-bit graphics:
+
+```nix
+programs.nix-ld.enable = true;
+programs.nix-ld.libraries = with pkgs; [
+  wayland libxkbcommon libGL
+  libx11 libxcursor libxi libxrandr libxrender libxcb
+];
+hardware.graphics.enable32Bit = true;
+environment.systemPackages = [ pkgs.lutris ];
+```
+
+Then run `sudo nixos-rebuild switch` and log out and back in. After that the app starts
+like on any other Linux, and **Add to app menu** and the self-update work.
+
+- On NixOS before 25.11 the X11 libraries are called `xorg.libX11`, `xorg.libXcursor`,
+  `xorg.libXi`, `xorg.libXrandr`, `xorg.libXrender` and `xorg.libxcb`. Before 24.11,
+  `hardware.graphics.enable32Bit` is `hardware.opengl.driSupport32Bit`.
+- To try the app without changing your system: `nix run nixpkgs#steam-run -- ./dhmanager`.
+  Started this way, the app menu entry it adds will not work.
+
 ## Install
 
 1. Run the app you downloaded. There is no installer; keep the file wherever you like.
@@ -144,6 +170,9 @@ The release zip (`dhnet-<version>.zip`) has the same files and two scripts:
 - `app/`: Darkest Hour Manager (Rust, egui).
 - `tools/`: build and test scripts; `docs/`: research notes ([findings](docs/findings.md)) and the detailed [plan](docs/plan.md).
 - Build: `nix develop -c tools/make-dist.sh` (Nix flake), or see `.github/workflows/release.yml` for plain Ubuntu.
+- On NixOS the dev shell builds with Nix's gcc and sets `LD_LIBRARY_PATH`, so run the
+  app from inside it: `nix develop`, then `tools/build-app.sh` and `build/app/dhmanager`.
+  That binary only runs on NixOS; release builds come from CI.
 - Release: bump the version in `app/Cargo.toml` and `shim/dhnet.h`, add a `CHANGELOG.md`
   section, push a tag `vX.Y.Z`. GitHub Actions builds and publishes it.
 
