@@ -45,7 +45,18 @@
           export PATH=$CARGO_HOME/bin:$PATH
           # Linux app: link with the system compiler so the binary is a plain Arch binary
           # (system glibc, dlopens the system's Wayland/X11/GL libraries).
-          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc
+          # On NixOS there is no /usr/bin/cc: fall back to the shell's gcc.
+          if [ -x /usr/bin/cc ]; then
+            export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc
+          else
+            export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=gcc
+          fi
+          # NixOS: the app dlopens Wayland/X11/GL, which are not in a global lib path there.
+          if [ -e /etc/NIXOS ]; then
+            export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath (with pkgs; [
+              wayland libxkbcommon libGL vulkan-loader libx11 libxcursor libxi libxrandr
+            ])}:/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+          fi
           export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
           # C code in Rust crates (ring) must use the cross compiler, not the shell's $CC
           export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar
