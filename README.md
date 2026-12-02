@@ -158,6 +158,14 @@ The game ends the session for everyone when a player loses the connection (it sa
 
 Joining a game that is still running is not possible: the game itself does not allow it.
 
+**Save backups.** When the host's save has the same name as one of yours, the game
+replaces yours with the host's without asking. The app's **Saves** section lists your
+saves (with the date in the game) and keeps a copy of the last 5 versions of each one:
+it backs them up when it starts, when the game closes and before Play. To get an older
+version back, click **Open backups folder**, copy the file you want into the saves
+folder and rename it to `NAME.eug`. The backups are in `~/.local/share/dhmanager/save backups`
+on Linux and `%APPDATA%\dhmanager\save backups` on Windows.
+
 ## Without the app
 
 The release zip (`dhnet-<version>.zip`) has the same files and two scripts:

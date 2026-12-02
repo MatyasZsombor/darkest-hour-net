@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.9
+- New Saves section: your saved games, newest first, with the date in the game.
+- Automatic save backups: the app keeps the last 5 versions of every save in its own
+  folder, backed up when it starts, when the game closes and before Play. The game
+  overwrites a save with the host's when the names match; now the old one is kept.
+
 ## 0.2.8
 - Linux: Play also finds umu-run on PATH, so Lutris games start through umu and GE-Proton
   on NixOS too (no /usr/bin there; before, Play fell back to starting them in Lutris).

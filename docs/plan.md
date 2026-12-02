@@ -1,16 +1,16 @@
 # Plan
 
-## Status (2026-11-30)
+## Status (2026-12-02)
 - [x] Environment, copies, toolchain (docs/environment.md)
 - [x] Exe identified, DirectPlay version and creation path verified (docs/findings.md)
 - [x] Stage 0: `dhnet.dll` logging proxy, loaded through reg-free COM, game runs with it
 - [x] Two-instance host/join trace (headless, one machine): works with stock DirectPlay; `tools/test-lan.sh`
-- [ ] Display: scaling options (lowered: the user plays at 1920x1080 and is fine with it; friends use ~1210 via the launcher)
+- [x] Display: scaling options (cnc-ddraw, 1366x768 / 1600x900, in the app since 0.2.0)
 - [x] Stage 1: own DirectPlay transport (net mode), one machine verified
 - [x] Stage 1: cross-machine test over Tailscale (second laptop, `tools/test-remote.sh`)
 - [x] Stage 1: Proton/umu run (mixed Proton host + Wine client)
 - [x] Windows run (VM): both directions Windows <-> Linux (findings: Windows)
-- [ ] install.bat / install.ps1 still not run on Windows (the app replaced them in the test)
+- [x] install.bat / install.ps1 run on Windows (2026-12-02)
 - [x] Release zip: `tools/make-dist.sh` -> dist/dhnet-<v>.zip (dll, manifest, dhnet.ini, install.sh/.bat, README)
 - [ ] Launcher: probably unnecessary for play (Lutris starts the exe and picks up the overlay; settings live in dhnet.ini). Revisit for save backup / headless host.
 
@@ -113,5 +113,7 @@ dhnet logs).
       update outdated files, remove all. Tested on Linux (Xvfb) and Windows (VM).
 - [x] Warn when the host port is busy (app test-binds TCP+UDP while the game is closed;
       the shim shows a message box when Host fails) + host port setting (0.2.2)
-- [ ] Linux desktop entry / icon; Windows icon + version resource
-- [ ] Later pages: saves/rejoin (stage 2), host/server (stage 3), dhnet.ini settings
+- [x] Linux desktop entry / icon; Windows icon + version resource (0.2.4)
+- [x] dhnet.ini settings: Multiplayer > Advanced (0.2.4)
+- [x] Saves section: list with in-game date, automatic backups, last 5 versions each (0.2.9)
+- [ ] Later: host/server (stage 3)

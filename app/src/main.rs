@@ -5,6 +5,7 @@ mod game;
 #[cfg(not(windows))]
 mod menu;
 mod payload;
+mod saves;
 mod sys;
 mod update;
 
@@ -79,6 +80,10 @@ struct App {
     hosts_edit: String,
     /// Set after Play: reports if the launcher gave up.
     launch: Option<Receiver<String>>,
+    saves: Vec<saves::Save>,
+    /// Automatic save backup running in the background, and how the last one went.
+    backup: Option<Receiver<Result<usize, String>>>,
+    backup_error: Option<String>,
 }
 
 /// App self-update state.
@@ -116,8 +121,12 @@ impl App {
             port_problem: None,
             hosts_edit: String::new(),
             launch: None,
+            saves: Vec::new(),
+            backup: None,
+            backup_error: None,
         };
         a.refresh();
+        a.start_backup(ctx);
         #[cfg(not(windows))]
         menu::refresh();
         // Restarted after an app update: bring the game files to the new version too.
@@ -137,10 +146,21 @@ impl App {
 
     fn refresh(&mut self) {
         self.state = self.current().map(game::read_state);
+        self.saves = self.current().map(saves::list).unwrap_or_default();
         self.running = sys::game_running();
         self.port_edit = self.state.as_ref().map(|s| s.port.clone()).unwrap_or_default();
         self.hosts_edit = self.state.as_ref().map(|s| s.hosts.clone()).unwrap_or_default();
         self.check_port();
+    }
+
+    /// Back up changed saves in the background (never while the game may be writing one).
+    fn start_backup(&mut self, ctx: &egui::Context) {
+        if self.running || self.backup.is_some() {
+            return;
+        }
+        if let Some(i) = self.current().cloned() {
+            self.backup = Some(background(ctx, move || saves::backup(&i)));
+        }
     }
 
     /// Only while the game is closed: when it runs, it may be the one using the port.
@@ -424,6 +444,48 @@ impl App {
     }
 }
 
+impl App {
+    fn saves_section(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Saves");
+        let Some(i) = self.current().cloned() else { return };
+        if self.saves.is_empty() {
+            ui.label("No saved games yet. In the game: F10 (Game Management) > Save.");
+        } else {
+            egui::Grid::new("saves").num_columns(4).spacing([16.0, 4.0]).striped(true).show(ui, |ui| {
+                for s in &self.saves {
+                    ui.label(&s.name);
+                    ui.label(s.date.as_deref().unwrap_or(""));
+                    ui.label(saves::ago(s.modified));
+                    ui.label(RichText::new(saves::size(s.size)).weak());
+                    ui.end_row();
+                }
+            });
+        }
+        ui.label(
+            RichText::new(format!(
+                "Backed up automatically when the app starts, when the game closes and before Play: the last {} versions of each save.",
+                saves::KEEP
+            ))
+            .small()
+            .weak(),
+        );
+        if let Some(e) = &self.backup_error {
+            ui.colored_label(Color32::from_rgb(220, 80, 60), e);
+        }
+        ui.horizontal(|ui| {
+            let dir = saves::dir(&i);
+            if ui.add_enabled(dir.is_dir(), egui::Button::new("Open saves folder")).clicked() {
+                let _ = sys::open(&dir);
+            }
+            let backups = saves::backup_dir(&i);
+            let have = backups.as_ref().is_some_and(|b| b.is_dir());
+            if ui.add_enabled(have, egui::Button::new("Open backups folder")).clicked() {
+                let _ = sys::open(backups.as_ref().unwrap());
+            }
+        });
+    }
+}
+
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Notice the game starting/stopping (cheap; every 2 s).
@@ -433,11 +495,19 @@ impl eframe::App for App {
             let running = sys::game_running();
             if running != self.running {
                 self.refresh();
+                // The game just closed: back up what was saved during the session.
+                self.start_backup(ctx);
             } else {
                 self.check_port();
             }
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(2));
+        if let Some(rx) = &self.backup {
+            if let Ok(r) = rx.try_recv() {
+                self.backup_error = r.err();
+                self.backup = None;
+            }
+        }
         if let Some(rx) = &self.launch {
             match rx.try_recv() {
                 Ok(e) => {
@@ -461,6 +531,9 @@ impl eframe::App for App {
                 let play = egui::Button::new(RichText::new("  Play  ").heading());
                 if ui.add_enabled(have && !self.running, play).clicked() {
                     if let Some(i) = self.current().cloned() {
+                        // Before the game can overwrite a save with the host's version.
+                        // Usually nothing to copy: closing the game already backed up.
+                        self.backup_error = saves::backup(&i).err();
                         match game::play_watched(&i) {
                             Ok(rx) => {
                                 self.launch = Some(rx);
@@ -499,6 +572,8 @@ impl eframe::App for App {
                     self.multiplayer_section(ui, &s, editable);
                     ui.separator();
                     self.display_section(ui, &s, editable);
+                    ui.separator();
+                    self.saves_section(ui);
                 }
                 ui.separator();
                 self.app_section(ui);

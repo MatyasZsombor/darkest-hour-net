@@ -1,6 +1,6 @@
 [package]
 name = "dhmanager"
-version = "0.2.8"
+version = "0.2.9"
 edition = "2021"
 description = "Darkest Hour Manager: multiplayer fix, display scaling, launching"
 license = "MIT"
@@ -9,6 +9,7 @@ license = "MIT"
 sha2 = "0.10"
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
 dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }   # local time for save backups
 # self-update from GitHub releases
 ureq = { version = "3", features = ["json"] }
 serde = { version = "1", features = ["derive"] }
